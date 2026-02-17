@@ -17,4 +17,5 @@ Without agent-watch, monitoring sub-agents means manually finding JSONL files, p
 
 ## Pages
 
+- **[UI Overview](UI-Overview)** -- screenshots of interactive session browsing, agent history, transcript view, and pagination
 - **[Token Log & PID Tracking Setup](Token-Log-Setup)** -- configure Claude Code hooks for faster `wait` detection, token usage logging, and process-level agent tracking
