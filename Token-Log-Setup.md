@@ -12,9 +12,15 @@ When configured, `wait` checks three signals in order:
 
 ## Setup
 
-Create two hook scripts in `~/.claude/hooks/`:
+### 1. Create hook scripts
 
-### 1. `subagent-start.sh`
+Create `~/.claude/hooks/` directory and add two scripts:
+
+```bash
+mkdir -p ~/.claude/hooks
+```
+
+#### `~/.claude/hooks/subagent-start.sh`
 
 Records the Claude process PID when a sub-agent starts.
 
@@ -32,7 +38,7 @@ fi
 exit 0
 ```
 
-### 2. `subagent-stop.sh`
+#### `~/.claude/hooks/subagent-stop.sh`
 
 Logs token usage and cleans up the PID file when a sub-agent finishes.
 
@@ -79,11 +85,58 @@ if [[ -n "$TOKEN_STATS" ]]; then
 fi
 ```
 
-### Make them executable
+#### Make them executable
 
 ```bash
 chmod +x ~/.claude/hooks/subagent-start.sh ~/.claude/hooks/subagent-stop.sh
 ```
+
+### 2. Register hooks in settings.json
+
+Add the `SubagentStart` and `SubagentStop` entries to `~/.claude/settings.json` under the `hooks` key:
+
+```json
+{
+  "hooks": {
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "command": "~/.claude/hooks/subagent-start.sh",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "command": "~/.claude/hooks/subagent-stop.sh",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+If you already have a `hooks` key in your `settings.json`, merge the `SubagentStart` and `SubagentStop` entries into it.
+
+> **Note:** Use the full absolute path to the hook scripts (e.g. `/Users/you/.claude/hooks/subagent-stop.sh`) if `~` expansion doesn't work in your environment.
+
+## Agent PIDs
+
+When a sub-agent starts, the `subagent-start` hook writes the Claude process PID to `~/.claude/.agent-pids/<agent_id>`. This allows `agent-watch wait` to check process liveness directly via `kill -0`.
+
+```
+~/.claude/.agent-pids/
+  a287c4b     <-- contains PID of the claude process running this agent
+  ab6684d
+```
+
+The `subagent-stop` hook cleans up the PID file when the agent finishes. If the process crashes without running the stop hook, `wait` detects the dead PID and moves on.
 
 ## Token log format
 
@@ -99,6 +152,8 @@ Example:
 [14:32:10] general-purpose (a287c4b): 48990 tokens (in:48989 out:1 cached:48988)
 [14:33:05] Bash (ab6684d): 5980 tokens (in:5979 out:1 cached:5978)
 ```
+
+The `systemMessage` output from the stop hook also displays token usage inline in the Claude Code UI after each sub-agent completes.
 
 ## Verifying
 
