@@ -1,14 +1,16 @@
 # Token Log & PID Tracking Setup
 
-`agent-watch wait` uses two optional hooks to detect sub-agent completion faster and more reliably than JSONL staleness alone. Without these hooks, `wait` falls back to checking if the agent's JSONL file hasn't been modified for 5 minutes.
+`agent-watch wait` uses hooks to reliably detect sub-agent completion. **The PID hook is required for robust behavior** -- without it, `wait` falls back to JSONL staleness (5 minutes of inactivity = presumed dead), which gives false positives when an agent is alive but idle (e.g. long tool execution, slow model response, waiting on an API).
 
 ## How it works
 
-When configured, `wait` checks three signals in order:
+`wait` checks three signals in order:
 
 1. **Token log** -- instant detection via `~/.claude/subagent-tokens.log` (written by `subagent-stop` hook)
-2. **PID liveness** -- checks if the Claude process is still running (PID recorded by `subagent-start` hook)
+2. **PID liveness** -- checks if the Claude process is still running via `kill -0` (PID recorded by `subagent-start` hook)
 3. **JSONL staleness** -- fallback: no activity for 5 minutes = presumed dead
+
+> **Why PID tracking matters:** Claude Code doesn't hold a file descriptor open to the JSONL -- it appends entries as events happen. Between events, the file is untouched. An agent doing a 10-minute compilation will have a stale JSONL but a live process. Only PID tracking correctly identifies this as "still running".
 
 ## Setup
 
